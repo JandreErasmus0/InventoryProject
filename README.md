@@ -119,9 +119,44 @@ Work happens on feature branches; `main` is the production/deploy branch for the
 integration (and future integrations). Branch → build → PR → merge to `main` → Supabase
 deploys the DB changes.
 
+## Authentication & roles
+
+The API uses its own JWT authentication (users + hashed passwords stored in our own DB).
+The React app shows a login screen and attaches the token to every request.
+
+### Roles
+
+| Role | Permissions |
+|------|-------------|
+| **Admin** | Everything: manage items, recipes, and users |
+| **Staff** | View everything + update item **stock counts** (`PATCH /api/items/{id}/stock`) |
+| **Viewer** | Read-only: view inventory, recipes, and the build planner |
+
+Endpoints enforce this with `[Authorize(Roles = ...)]`. The frontend also hides/greys out
+controls a role can't use (defence in depth — the API is the real gate).
+
+### First admin / configuration
+
+On startup the API seeds an initial admin **if there are no users yet** and these settings
+are present:
+
+- `Seed:AdminEmail` / `Seed:AdminPassword`
+
+Local dev values are in `appsettings.Development.json` (`admin@local` / `admin12345`).
+The admin then creates the other users in the **Users** tab.
+
+### Required settings in production
+
+Set these as environment variables on the API host:
+
+- `Jwt__Key` — a strong random string, **at least 32 characters** (token signing key)
+- `Seed__AdminEmail` / `Seed__AdminPassword` — the first admin to create on first boot
+- `ConnectionStrings__Default` — the Supabase connection string
+
+> The `Users` table has RLS enabled (like all our tables) so password hashes are never
+> reachable through Supabase's public API.
+
 ## Notes
 
 - The recipe/component model reserves a `ChildRecipeId` field so **sub-assemblies**
   (a recipe used as a component of another recipe) can be added later without a redesign.
-- Authentication is not implemented yet — decide between a shared password or per-user logins
-  before deploying publicly.

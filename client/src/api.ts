@@ -4,6 +4,8 @@
 
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 
+export type Role = 'Admin' | 'Staff' | 'Viewer'
+
 export interface Item {
   id: number
   name: string
@@ -62,11 +64,60 @@ export interface RecipeInput {
   components: { itemId: number; quantityRequired: number }[]
 }
 
+export interface UserDto {
+  id: number
+  email: string
+  displayName: string
+  role: Role
+}
+
+export interface LoginResponse {
+  token: string
+  user: UserDto
+}
+
+export interface CreateUserInput {
+  email: string
+  displayName: string
+  password: string
+  role: Role
+}
+
+// ---- Auth token handling ----
+
+const TOKEN_KEY = 'inventory.token'
+let authToken: string | null = localStorage.getItem(TOKEN_KEY)
+let onUnauthorized: (() => void) | null = null
+
+export function setToken(token: string | null) {
+  authToken = token
+  if (token) localStorage.setItem(TOKEN_KEY, token)
+  else localStorage.removeItem(TOKEN_KEY)
+}
+
+export function getToken() {
+  return authToken
+}
+
+export function setUnauthorizedHandler(fn: () => void) {
+  onUnauthorized = fn
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  })
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options?.headers as Record<string, string> | undefined),
+  }
+  if (authToken) headers.Authorization = `Bearer ${authToken}`
+
+  const res = await fetch(BASE + path, { ...options, headers })
+
+  if (res.status === 401 && authToken) {
+    // Token expired or invalid while we thought we were signed in.
+    setToken(null)
+    onUnauthorized?.()
+  }
+
   if (!res.ok) {
     let message = `Request failed (${res.status})`
     try {
@@ -82,12 +133,25 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  // Auth
+  login: (email: string, password: string) =>
+    request<LoginResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => request<UserDto>('/api/auth/me'),
+
   // Items
   listItems: () => request<Item[]>('/api/items'),
   createItem: (input: ItemInput) =>
     request<Item>('/api/items', { method: 'POST', body: JSON.stringify(input) }),
   updateItem: (id: number, input: ItemInput) =>
     request<Item>(`/api/items/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+  updateStock: (id: number, quantityInStock: number) =>
+    request<Item>(`/api/items/${id}/stock`, {
+      method: 'PATCH',
+      body: JSON.stringify({ quantityInStock }),
+    }),
   deleteItem: (id: number) =>
     request<void>(`/api/items/${id}`, { method: 'DELETE' }),
 
@@ -103,4 +167,18 @@ export const api = {
   // Build planning
   plan: (recipeId: number, quantity: number) =>
     request<BuildPlan>(`/api/recipes/${recipeId}/plan?quantity=${quantity}`),
+
+  // Users (admin)
+  listUsers: () => request<UserDto[]>('/api/users'),
+  createUser: (input: CreateUserInput) =>
+    request<UserDto>('/api/users', { method: 'POST', body: JSON.stringify(input) }),
+  updateUser: (id: number, input: { displayName: string; role: Role }) =>
+    request<UserDto>(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+  setUserPassword: (id: number, password: string) =>
+    request<void>(`/api/users/${id}/password`, {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
+  deleteUser: (id: number) =>
+    request<void>(`/api/users/${id}`, { method: 'DELETE' }),
 }

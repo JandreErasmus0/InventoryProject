@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type Item, type Recipe, type RecipeInput } from '../api'
+import { can, useAuth } from '../auth'
 
 interface ComponentDraft {
   itemId: number | ''
@@ -14,6 +15,8 @@ const emptyDraft: { name: string; description: string; outputQuantity: number; c
 }
 
 export default function RecipesPage({ onChanged }: { onChanged?: () => void }) {
+  const { user } = useAuth()
+  const perms = can(user?.role)
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [items, setItems] = useState<Item[]>([])
   const [draft, setDraft] = useState(emptyDraft)
@@ -112,6 +115,7 @@ export default function RecipesPage({ onChanged }: { onChanged?: () => void }) {
 
   return (
     <>
+      {perms.manageRecipes && (
       <div className="card">
         <h2>{editingId != null ? 'Edit recipe' : 'Add recipe'}</h2>
         {items.length === 0 ? (
@@ -195,6 +199,7 @@ export default function RecipesPage({ onChanged }: { onChanged?: () => void }) {
           </form>
         )}
       </div>
+      )}
 
       <div className="card">
         <h2>Recipes ({recipes.length})</h2>
@@ -216,12 +221,14 @@ export default function RecipesPage({ onChanged }: { onChanged?: () => void }) {
                     .join(', ')}
                 </div>
               </div>
-              <div className="actions">
-                <button onClick={() => startEdit(r)}>Edit</button>
-                <button className="danger" onClick={() => remove(r)}>
-                  Delete
-                </button>
-              </div>
+              {perms.manageRecipes && (
+                <div className="actions">
+                  <button onClick={() => startEdit(r)}>Edit</button>
+                  <button className="danger" onClick={() => remove(r)}>
+                    Delete
+                  </button>
+                </div>
+              )}
             </div>
           ))
         )}

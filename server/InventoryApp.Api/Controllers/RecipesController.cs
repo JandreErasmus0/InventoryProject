@@ -1,6 +1,7 @@
 using InventoryApp.Api.Data;
 using InventoryApp.Api.Dtos;
 using InventoryApp.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ namespace InventoryApp.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize] // any signed-in user can read/plan; create/edit/delete are Admin-only below
 public class RecipesController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -31,6 +33,7 @@ public class RecipesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<Recipe>> Create(RecipeInput input)
     {
         var error = await ValidateComponents(input);
@@ -53,6 +56,7 @@ public class RecipesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<Recipe>> Update(int id, RecipeInput input)
     {
         var recipe = await _db.Recipes
@@ -81,6 +85,7 @@ public class RecipesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var recipe = await _db.Recipes.FindAsync(id);
