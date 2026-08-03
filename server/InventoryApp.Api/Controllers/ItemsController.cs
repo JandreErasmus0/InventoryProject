@@ -1,6 +1,7 @@
 using InventoryApp.Api.Data;
 using InventoryApp.Api.Dtos;
 using InventoryApp.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ namespace InventoryApp.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize] // any signed-in user (Viewer+) can read; write actions are restricted below
 public class ItemsController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -26,6 +28,7 @@ public class ItemsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<Item>> Create(ItemInput input)
     {
         var item = new Item
@@ -42,6 +45,7 @@ public class ItemsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<Item>> Update(int id, ItemInput input)
     {
         var item = await _db.Items.FindAsync(id);
@@ -57,7 +61,26 @@ public class ItemsController : ControllerBase
         return item;
     }
 
+    /// <summary>
+    /// Update only the stock count. Available to Staff (who cannot edit other
+    /// item fields) as well as Admins.
+    /// </summary>
+    [HttpPatch("{id:int}/stock")]
+    [Authorize(Roles = "Staff,Admin")]
+    public async Task<ActionResult<Item>> UpdateStock(int id, StockUpdate input)
+    {
+        var item = await _db.Items.FindAsync(id);
+        if (item is null) return NotFound();
+        if (input.QuantityInStock < 0)
+            return BadRequest(new { message = "Stock cannot be negative." });
+
+        item.QuantityInStock = input.QuantityInStock;
+        await _db.SaveChangesAsync();
+        return item;
+    }
+
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var item = await _db.Items.FindAsync(id);

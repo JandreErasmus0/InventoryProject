@@ -10,6 +10,7 @@ public class AppDbContext : DbContext
     public DbSet<Item> Items => Set<Item>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<RecipeComponent> RecipeComponents => Set<RecipeComponent>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +26,16 @@ public class AppDbContext : DbContext
         {
             e.Property(r => r.Name).IsRequired().HasMaxLength(200);
             e.Property(r => r.OutputQuantity).HasPrecision(18, 3);
+        });
+
+        modelBuilder.Entity<User>(e =>
+        {
+            e.Property(u => u.Email).IsRequired().HasMaxLength(256);
+            e.HasIndex(u => u.Email).IsUnique();
+            e.Property(u => u.DisplayName).IsRequired().HasMaxLength(200);
+            e.Property(u => u.PasswordHash).IsRequired();
+            // Store the role as its name ("Admin"/"Staff"/"Viewer") for readability.
+            e.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
         });
 
         modelBuilder.Entity<RecipeComponent>(e =>

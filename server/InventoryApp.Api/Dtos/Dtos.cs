@@ -1,3 +1,5 @@
+using InventoryApp.Api.Models;
+
 namespace InventoryApp.Api.Dtos;
 
 // ---- Items ----
@@ -8,6 +10,23 @@ public record ItemInput(
     decimal QuantityInStock,
     decimal? ReorderLevel,
     string? Notes);
+
+/// <summary>Stock-count-only update, usable by Staff (who cannot edit other fields).</summary>
+public record StockUpdate(decimal QuantityInStock);
+
+// ---- Auth & users ----
+
+public record LoginRequest(string Email, string Password);
+
+public record UserDto(int Id, string Email, string DisplayName, UserRole Role);
+
+public record LoginResponse(string Token, UserDto User);
+
+public record CreateUserRequest(string Email, string DisplayName, string Password, UserRole Role);
+
+public record UpdateUserRequest(string DisplayName, UserRole Role);
+
+public record SetPasswordRequest(string Password);
 
 // ---- Recipes ----
 

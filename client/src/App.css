@@ -89,3 +89,20 @@ tr.short td { background: var(--short-bg); }
 .component-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
 .component-row .qty { flex: 0 0 90px; }
 .component-row button { flex: 0 0 auto; }
+
+/* Header user box */
+.app-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.user-box { display: flex; align-items: center; gap: 0.6rem; flex-shrink: 0; }
+.user-box .user-name { font-weight: 600; font-size: 0.9rem; }
+.pill.role { background: #e0e7ff; color: #3730a3; }
+
+/* Stock editor (Staff) */
+.stock-editor { display: flex; gap: 0.4rem; align-items: center; flex-shrink: 0; }
+.stock-editor input { width: 90px; }
+
+/* Login */
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.login-card { width: 100%; max-width: 360px; margin: 0; }
+.login-card h1 { font-size: 1.2rem; margin: 0; }
+
+.app-loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; color: var(--muted); }
