@@ -32,26 +32,39 @@ public class UsersController : ControllerBase
     public async Task<ActionResult<IEnumerable<UserDto>>> GetAll()
         => await _db.Users
             .OrderBy(u => u.DisplayName)
-            .Select(u => new UserDto(u.Id, u.Email, u.DisplayName, u.Role))
+            .Select(u => new UserDto(u.Id, u.Email, u.Username, u.DisplayName, u.Role))
             .ToListAsync();
 
     [HttpPost]
     public async Task<ActionResult<UserDto>> Create(CreateUserRequest request)
     {
-        var email = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
-            return BadRequest(new { message = "A valid email is required." });
-        if (string.IsNullOrWhiteSpace(request.DisplayName))
-            return BadRequest(new { message = "Display name is required." });
+        // Both identifiers are optional, but at least one is required. Stored lower-cased.
+        var email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim().ToLowerInvariant();
+        var username = string.IsNullOrWhiteSpace(request.Username) ? null : request.Username.Trim().ToLowerInvariant();
+
+        if (email is null && username is null)
+            return BadRequest(new { message = "Provide an email or a username." });
+        if (email is not null && !email.Contains('@'))
+            return BadRequest(new { message = "That doesn't look like a valid email." });
+        if (username is not null && username.Contains('@'))
+            return BadRequest(new { message = "Username cannot contain '@'." });
         if ((request.Password ?? "").Length < 8)
             return BadRequest(new { message = "Password must be at least 8 characters." });
-        if (await _db.Users.AnyAsync(u => u.Email == email))
+        if (email is not null && await _db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { message = "A user with that email already exists." });
+        if (username is not null && await _db.Users.AnyAsync(u => u.Username == username))
+            return Conflict(new { message = "A user with that username already exists." });
+
+        // Display name defaults to the username or the email's local part if omitted.
+        var displayName = string.IsNullOrWhiteSpace(request.DisplayName)
+            ? (username ?? email!.Split('@')[0])
+            : request.DisplayName.Trim();
 
         var user = new User
         {
             Email = email,
-            DisplayName = request.DisplayName.Trim(),
+            Username = username,
+            DisplayName = displayName,
             Role = request.Role,
         };
         user.PasswordHash = _hasher.HashPassword(user, request.Password!);
@@ -59,7 +72,7 @@ public class UsersController : ControllerBase
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
         return CreatedAtAction(nameof(GetAll), new { id = user.Id },
-            new UserDto(user.Id, user.Email, user.DisplayName, user.Role));
+            new UserDto(user.Id, user.Email, user.Username, user.DisplayName, user.Role));
     }
 
     [HttpPut("{id:int}")]
@@ -82,7 +95,7 @@ public class UsersController : ControllerBase
         user.Role = request.Role;
 
         await _db.SaveChangesAsync();
-        return new UserDto(user.Id, user.Email, user.DisplayName, user.Role);
+        return new UserDto(user.Id, user.Email, user.Username, user.DisplayName, user.Role);
     }
 
     [HttpPost("{id:int}/password")]

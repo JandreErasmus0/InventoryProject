@@ -29,19 +29,20 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request)
     {
-        var email = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+        // The identifier can be either an email or a username (stored lower-cased).
+        var id = (request.Identifier ?? string.Empty).Trim().ToLowerInvariant();
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == id || u.Username == id);
 
         // Verify password. Use the same generic error whether the user exists or
-        // not, so we don't reveal which emails are registered.
+        // not, so we don't reveal which accounts are registered.
         var ok = user is not null &&
                  _hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password ?? "")
                      != PasswordVerificationResult.Failed;
         if (!ok || user is null)
-            return Unauthorized(new { message = "Invalid email or password." });
+            return Unauthorized(new { message = "Invalid credentials." });
 
         var (token, _) = _tokens.CreateToken(user);
-        return new LoginResponse(token, new UserDto(user.Id, user.Email, user.DisplayName, user.Role));
+        return new LoginResponse(token, new UserDto(user.Id, user.Email, user.Username, user.DisplayName, user.Role));
     }
 
     [HttpGet("me")]
@@ -54,6 +55,6 @@ public class AuthController : ControllerBase
         var user = await _db.Users.FindAsync(id);
         return user is null
             ? NotFound()
-            : new UserDto(user.Id, user.Email, user.DisplayName, user.Role);
+            : new UserDto(user.Id, user.Email, user.Username, user.DisplayName, user.Role);
     }
 }

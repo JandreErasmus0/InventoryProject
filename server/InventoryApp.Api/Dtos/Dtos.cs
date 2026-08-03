@@ -16,13 +16,14 @@ public record StockUpdate(decimal QuantityInStock);
 
 // ---- Auth & users ----
 
-public record LoginRequest(string Email, string Password);
+// Identifier is an email or a username.
+public record LoginRequest(string Identifier, string Password);
 
-public record UserDto(int Id, string Email, string DisplayName, UserRole Role);
+public record UserDto(int Id, string? Email, string? Username, string DisplayName, UserRole Role);
 
 public record LoginResponse(string Token, UserDto User);
 
-public record CreateUserRequest(string Email, string DisplayName, string Password, UserRole Role);
+public record CreateUserRequest(string? Email, string? Username, string? DisplayName, string Password, UserRole Role);
 
 public record UpdateUserRequest(string DisplayName, UserRole Role);
 

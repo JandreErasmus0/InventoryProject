@@ -66,7 +66,8 @@ export interface RecipeInput {
 
 export interface UserDto {
   id: number
-  email: string
+  email: string | null
+  username: string | null
   displayName: string
   role: Role
 }
@@ -77,7 +78,8 @@ export interface LoginResponse {
 }
 
 export interface CreateUserInput {
-  email: string
+  email: string | null
+  username: string | null
   displayName: string
   password: string
   role: Role
@@ -133,11 +135,11 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  // Auth
-  login: (email: string, password: string) =>
+  // Auth (identifier is an email or a username)
+  login: (identifier: string, password: string) =>
     request<LoginResponse>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ identifier, password }),
     }),
   me: () => request<UserDto>('/api/auth/me'),
 

@@ -18,7 +18,11 @@ public class User
 {
     public int Id { get; set; }
 
-    public string Email { get; set; } = string.Empty;
+    /// <summary>Optional email login. At least one of Email/Username is set.</summary>
+    public string? Email { get; set; }
+
+    /// <summary>Optional username login. At least one of Email/Username is set.</summary>
+    public string? Username { get; set; }
 
     public string DisplayName { get; set; } = string.Empty;
 
