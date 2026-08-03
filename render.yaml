@@ -24,8 +24,8 @@ services:
         sync: false
       - key: Seed__AdminPassword
         sync: false
-      - key: Cors__Origins      # set to the frontend URL after first deploy
-        sync: false
+      - key: Cors__Origins      # the deployed frontend URL
+        value: https://inventory-web-15fe.onrender.com
 
   # ---- Frontend (React, static site) ----
   - type: web
@@ -36,8 +36,8 @@ services:
     staticPublishPath: client/dist
     autoDeploy: true
     envVars:
-      - key: VITE_API_BASE      # set to the API URL after first deploy
-        sync: false
+      - key: VITE_API_BASE      # the deployed API URL
+        value: https://inventory-api-gk85.onrender.com
     routes:
       - type: rewrite           # SPA fallback
         source: /*
