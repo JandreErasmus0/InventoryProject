@@ -91,6 +91,15 @@ dotnet ef migrations add <Name>
 dotnet ef migrations script --idempotent -o ../../supabase/migrations/<timestamp>_<name>.sql
 ```
 
+> **Important (Windows):** `dotnet ef ... script` writes the file as UTF-8 **with a BOM**,
+> which Postgres rejects (`syntax error at or near "CREATE"`). Strip the BOM after generating,
+> e.g. in PowerShell:
+>
+> ```powershell
+> $f = "../../supabase/migrations/<timestamp>_<name>.sql"
+> [IO.File]::WriteAllText($f, (Get-Content -Raw $f), (New-Object Text.UTF8Encoding $false))
+> ```
+
 Commit both the EF migration and the generated SQL, open a PR, and merge to `main`.
 
 ### Git / deploy workflow
