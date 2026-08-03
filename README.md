@@ -30,6 +30,17 @@ InventoryProject/
 
 You need the **.NET 10 SDK**, **Node.js 20+**, and **Docker Desktop** (for the local Supabase stack).
 
+### Quick start (one command)
+
+With Docker Desktop running, this starts the database, API, and frontend, seeds sample
+data (only if the DB is empty), and opens the app:
+
+```bash
+powershell -ExecutionPolicy Bypass -File start-dev.ps1
+```
+
+Stop everything with `stop-dev.ps1`. To start the services manually instead, follow the steps below.
+
 **1. Start the local Supabase stack** (Postgres + Studio, via Docker):
 
 ```bash
