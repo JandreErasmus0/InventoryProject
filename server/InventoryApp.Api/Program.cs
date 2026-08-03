@@ -15,10 +15,11 @@ builder.Services.AddOpenApi();
 // Database: PostgreSQL (Supabase). The connection string comes from configuration
 // (ConnectionStrings:Default) or the ConnectionStrings__Default env var. Locally
 // this points at the local Supabase stack; in production, at hosted Supabase.
-var connectionString = builder.Configuration.GetConnectionString("Default")
+var rawConnectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException(
         "No 'Default' connection string configured. Set ConnectionStrings:Default " +
         "(user secrets locally, or the ConnectionStrings__Default env var in production).");
+var connectionString = ConnectionStringHelper.Normalize(rawConnectionString);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
@@ -32,10 +33,14 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// In development, apply migrations on startup so the local DB is always ready.
-// In production, the schema is deployed by Supabase's GitHub integration
-// (SQL in supabase/migrations), so the app does not migrate on its own.
-if (app.Environment.IsDevelopment())
+// Apply EF Core migrations on startup only when enabled. Defaults to on in
+// Development (local DB is always ready) and off otherwise, since production
+// schema is deployed by Supabase's GitHub integration (SQL in supabase/migrations).
+// Override with the Database:AutoMigrate config key when needed (e.g. to point a
+// local run at the prod DB purely to test connectivity without migrating it).
+var autoMigrate = builder.Configuration.GetValue<bool?>("Database:AutoMigrate")
+    ?? app.Environment.IsDevelopment();
+if (autoMigrate)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
