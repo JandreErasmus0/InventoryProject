@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { api, type Item, type Recipe, type RecipeInput } from '../api'
+import { api, type Recipe, type RecipeInput } from '../api'
 import { can, useAuth } from '../auth'
+import { useItems } from '../items-context'
 
 interface ComponentDraft {
   itemId: number | ''
@@ -14,11 +15,11 @@ const emptyDraft: { name: string; description: string; outputQuantity: number; c
   components: [{ itemId: '', quantityRequired: 1 }],
 }
 
-export default function RecipesPage({ onChanged }: { onChanged?: () => void }) {
+export default function RecipesPage() {
   const { user } = useAuth()
   const perms = can(user?.role)
+  const { items } = useItems()
   const [recipes, setRecipes] = useState<Recipe[]>([])
-  const [items, setItems] = useState<Item[]>([])
   const [draft, setDraft] = useState(emptyDraft)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [error, setError] = useState('')
@@ -27,9 +28,7 @@ export default function RecipesPage({ onChanged }: { onChanged?: () => void }) {
   async function load() {
     setLoading(true)
     try {
-      const [r, i] = await Promise.all([api.listRecipes(), api.listItems()])
-      setRecipes(r)
-      setItems(i)
+      setRecipes(await api.listRecipes())
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -85,7 +84,6 @@ export default function RecipesPage({ onChanged }: { onChanged?: () => void }) {
       else await api.createRecipe(input)
       resetForm()
       await load()
-      onChanged?.()
     } catch (e) {
       setError((e as Error).message)
     }
@@ -107,7 +105,6 @@ export default function RecipesPage({ onChanged }: { onChanged?: () => void }) {
     try {
       await api.deleteRecipe(r.id)
       await load()
-      onChanged?.()
     } catch (e) {
       setError((e as Error).message)
     }
