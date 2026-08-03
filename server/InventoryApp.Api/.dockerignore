@@ -1,0 +1,6 @@
+bin/
+obj/
+*.user
+inventory.db
+inventory.db-*
+appsettings.Development.json

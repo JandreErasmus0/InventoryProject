@@ -3,11 +3,17 @@ using InventoryApp.Api.Auth;
 using InventoryApp.Api.Data;
 using InventoryApp.Api.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Many hosts (Render, Cloud Run, etc.) inject the port to listen on via PORT.
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port))
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 builder.Services
     .AddControllers()
@@ -34,13 +40,22 @@ var connectionString = ConnectionStringHelper.Normalize(rawConnectionString);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-// Allow the React dev server (and any configured origins) to call the API.
+// Allow the frontend origin(s) to call the API. Comma-separated list in
+// Cors:Origins (set Cors__Origins to the deployed frontend URL in production).
 const string CorsPolicy = "frontend";
-var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>()
-    ?? new[] { "http://localhost:5173" };
+var allowedOrigins = (builder.Configuration["Cors:Origins"] ?? "http://localhost:5173")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 builder.Services.AddCors(options =>
     options.AddPolicy(CorsPolicy, policy =>
         policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
+// Behind a hosting proxy that terminates TLS, honour X-Forwarded-* headers.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // ---- Authentication & authorization ----
 var jwtOptions = new JwtOptions();
@@ -93,12 +108,16 @@ if (autoMigrate)
 // no-ops once any user exists.
 await SeedAdminAsync(app);
 
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    // TLS is terminated at the hosting proxy in production, so only redirect
+    // to HTTPS locally (avoids redirect loops behind the proxy).
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
 app.UseCors(CorsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
