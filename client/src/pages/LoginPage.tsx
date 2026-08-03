@@ -4,7 +4,7 @@ import { IconBox } from '../icons'
 
 export default function LoginPage() {
   const { login } = useAuth()
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -14,7 +14,7 @@ export default function LoginPage() {
     setError('')
     setBusy(true)
     try {
-      await login(email.trim(), password)
+      await login(identifier.trim(), password)
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -30,13 +30,13 @@ export default function LoginPage() {
         <p className="muted" style={{ marginTop: '0.25rem' }}>Sign in to continue</p>
 
         <div style={{ marginTop: '1rem' }}>
-          <label>Email</label>
+          <label>Email or username</label>
           <input
-            type="email"
+            type="text"
             autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="you@example.com or your username"
           />
         </div>
         <div style={{ marginTop: '0.6rem' }}>

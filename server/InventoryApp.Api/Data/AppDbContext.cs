@@ -30,8 +30,12 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<User>(e =>
         {
-            e.Property(u => u.Email).IsRequired().HasMaxLength(256);
+            // Email and Username are both optional but each unique when present.
+            // Postgres treats NULLs as distinct, so multiple users may omit either.
+            e.Property(u => u.Email).HasMaxLength(256);
             e.HasIndex(u => u.Email).IsUnique();
+            e.Property(u => u.Username).HasMaxLength(100);
+            e.HasIndex(u => u.Username).IsUnique();
             e.Property(u => u.DisplayName).IsRequired().HasMaxLength(200);
             e.Property(u => u.PasswordHash).IsRequired();
             // Store the role as its name ("Admin"/"Staff"/"Viewer") for readability.

@@ -4,7 +4,7 @@ import { api, setToken, setUnauthorizedHandler, getToken, type Role, type UserDt
 interface AuthState {
   user: UserDto | null
   loading: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (identifier: string, password: string) => Promise<void>
   logout: () => void
 }
 
@@ -30,8 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  async function login(email: string, password: string) {
-    const res = await api.login(email, password)
+  async function login(identifier: string, password: string) {
+    const res = await api.login(identifier, password)
     setToken(res.token)
     setUser(res.user)
   }

@@ -4,7 +4,7 @@ import { useAuth } from '../auth'
 
 const roles: Role[] = ['Viewer', 'Staff', 'Admin']
 
-const emptyForm = { email: '', displayName: '', password: '', role: 'Viewer' as Role }
+const emptyForm = { email: '', username: '', displayName: '', password: '', role: 'Viewer' as Role }
 
 export default function UsersPage() {
   const { user: currentUser } = useAuth()
@@ -31,8 +31,18 @@ export default function UsersPage() {
   async function create(e: React.FormEvent) {
     e.preventDefault()
     setError('')
+    if (!form.email.trim() && !form.username.trim()) {
+      setError('Provide an email or a username.')
+      return
+    }
     try {
-      await api.createUser(form)
+      await api.createUser({
+        email: form.email.trim() || null,
+        username: form.username.trim() || null,
+        displayName: form.displayName.trim(),
+        password: form.password,
+        role: form.role,
+      })
       setForm(emptyForm)
       await load()
     } catch (e) {
@@ -79,9 +89,13 @@ export default function UsersPage() {
       <div className="card">
         <h2>Add user</h2>
         <form onSubmit={create}>
+          <p className="muted" style={{ marginTop: 0, fontSize: '0.82rem' }}>
+            Provide an <strong>email</strong>, a <strong>username</strong>, or both — the person can
+            sign in with either.
+          </p>
           <div className="row">
-            <div className="grow2">
-              <label>Email</label>
+            <div>
+              <label>Email (optional)</label>
               <input
                 type="email"
                 value={form.email}
@@ -89,11 +103,20 @@ export default function UsersPage() {
                 placeholder="person@example.com"
               />
             </div>
-            <div className="grow2">
-              <label>Display name</label>
+            <div>
+              <label>Username (optional)</label>
+              <input
+                value={form.username}
+                onChange={(e) => setForm({ ...form, username: e.target.value })}
+                placeholder="e.g. jandre"
+              />
+            </div>
+            <div>
+              <label>Display name (optional)</label>
               <input
                 value={form.displayName}
                 onChange={(e) => setForm({ ...form, displayName: e.target.value })}
+                placeholder="shown in the app"
               />
             </div>
           </div>
@@ -141,7 +164,9 @@ export default function UsersPage() {
                   <strong>{u.displayName}</strong>
                   {u.id === currentUser?.id && <span className="meta"> (you)</span>}
                 </div>
-                <div className="meta">{u.email}</div>
+                <div className="meta">
+                  {[u.email, u.username && `@${u.username}`].filter(Boolean).join(' · ')}
+                </div>
               </div>
               <div className="actions" style={{ alignItems: 'center' }}>
                 <select

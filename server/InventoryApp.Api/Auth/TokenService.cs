@@ -24,14 +24,17 @@ public class TokenService
     {
         var expiresAt = DateTime.UtcNow.AddDays(_options.ExpiryDays);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Email, user.Email),
-            new Claim("name", user.DisplayName),
+            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new("name", user.DisplayName),
             // ClaimTypes.Role so [Authorize(Roles = "...")] works out of the box.
-            new Claim(ClaimTypes.Role, user.Role.ToString()),
+            new(ClaimTypes.Role, user.Role.ToString()),
         };
+        if (!string.IsNullOrEmpty(user.Email))
+            claims.Add(new Claim(JwtRegisteredClaimNames.Email, user.Email));
+        if (!string.IsNullOrEmpty(user.Username))
+            claims.Add(new Claim("username", user.Username));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
