@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../auth'
+import { IconBox } from '../icons'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -24,8 +25,9 @@ export default function LoginPage() {
   return (
     <div className="login-wrap">
       <form className="card login-card" onSubmit={submit}>
+        <div className="brand-mark"><IconBox size={24} /></div>
         <h1>Inventory &amp; Build Planner</h1>
-        <p className="muted" style={{ marginTop: 0 }}>Sign in to continue</p>
+        <p className="muted" style={{ marginTop: '0.25rem' }}>Sign in to continue</p>
 
         <div style={{ marginTop: '1rem' }}>
           <label>Email</label>
