@@ -12,12 +12,15 @@ builder.Services
             System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles);
 builder.Services.AddOpenApi();
 
-// Database. Uses SQLite for local dev; swap the provider/connection string for
-// PostgreSQL (Neon) when deploying — see README.
+// Database: PostgreSQL (Supabase). The connection string comes from configuration
+// (ConnectionStrings:Default) or the ConnectionStrings__Default env var. Locally
+// this points at the local Supabase stack; in production, at hosted Supabase.
 var connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? "Data Source=inventory.db";
+    ?? throw new InvalidOperationException(
+        "No 'Default' connection string configured. Set ConnectionStrings:Default " +
+        "(user secrets locally, or the ConnectionStrings__Default env var in production).");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseNpgsql(connectionString));
 
 // Allow the React dev server (and any configured origins) to call the API.
 const string CorsPolicy = "frontend";
@@ -29,9 +32,12 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Apply any pending EF Core migrations on startup so the DB is always ready.
-using (var scope = app.Services.CreateScope())
+// In development, apply migrations on startup so the local DB is always ready.
+// In production, the schema is deployed by Supabase's GitHub integration
+// (SQL in supabase/migrations), so the app does not migrate on its own.
+if (app.Environment.IsDevelopment())
 {
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 }

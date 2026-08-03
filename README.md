@@ -16,7 +16,7 @@ Built for ~3 users and a small database, on free hosting that survives long idle
 |-------|------|
 | Backend | ASP.NET Core Web API (C#, .NET 10) + Entity Framework Core |
 | Frontend | React + TypeScript (Vite) |
-| Database | SQLite for local dev — swap to PostgreSQL (Neon) for production |
+| Database | PostgreSQL via **Supabase** (local stack for dev, hosted for production) |
 
 ## Project layout
 
@@ -28,9 +28,18 @@ InventoryProject/
 
 ## Running locally
 
-You need the **.NET 10 SDK** and **Node.js 20+**.
+You need the **.NET 10 SDK**, **Node.js 20+**, and **Docker Desktop** (for the local Supabase stack).
 
-**1. Start the backend** (creates/migrates the SQLite DB automatically on first run):
+**1. Start the local Supabase stack** (Postgres + Studio, via Docker):
+
+```bash
+npx supabase start
+```
+
+This runs Postgres on `127.0.0.1:54322` (the connection string in
+`appsettings.Development.json`) and Supabase Studio on `http://127.0.0.1:54323`.
+
+**2. Start the backend** (applies EF Core migrations to the local DB on startup):
 
 ```bash
 cd server/InventoryApp.Api
@@ -39,7 +48,7 @@ dotnet run
 
 The API listens on `http://localhost:5105`.
 
-**2. Start the frontend** (in a second terminal):
+**3. Start the frontend** (in a second terminal):
 
 ```bash
 cd client
@@ -59,18 +68,36 @@ Open `http://localhost:5173`. The dev server proxies `/api` calls to the backend
 | PUT/DELETE | `/api/recipes/{id}` | Update / delete a recipe |
 | GET | `/api/recipes/{id}/plan?quantity=N` | Build plan: max buildable now + shortfall to order |
 
-## Database: local vs production
+## Database & schema workflow (Supabase)
 
-Local development uses **SQLite** (`inventory.db`, created automatically, git-ignored).
+The database is **PostgreSQL on Supabase**. EF Core (C#) is the source of truth for the
+schema; each schema change is exported to SQL under `supabase/migrations/`, and Supabase's
+GitHub integration applies those migrations to the **production** database when a branch is
+merged into `main`.
 
-Because free hosts often have an ephemeral filesystem, **production should use a managed
-database** so data survives restarts and weeks of inactivity. The recommended free option is
-**PostgreSQL on [Neon](https://neon.tech)**. To switch:
+- **Local dev:** `npx supabase start` runs Postgres locally; the app auto-applies EF Core
+  migrations on startup (Development only).
+- **Production:** the app does **not** auto-migrate. Merging to `main` triggers Supabase to
+  apply the SQL in `supabase/migrations/`. The app connects using the
+  `ConnectionStrings__Default` environment variable set on its host.
 
-1. `dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL`
-2. In `Program.cs`, replace `options.UseSqlite(...)` with `options.UseNpgsql(...)`.
-3. Set the `ConnectionStrings__Default` environment variable to the Neon connection string.
-4. Regenerate migrations for the new provider.
+### Making a schema change
+
+```bash
+cd server/InventoryApp.Api
+# 1. change the C# models, then create an EF migration
+dotnet ef migrations add <Name>
+# 2. export it as SQL for Supabase to deploy (uses the migration's timestamp)
+dotnet ef migrations script --idempotent -o ../../supabase/migrations/<timestamp>_<name>.sql
+```
+
+Commit both the EF migration and the generated SQL, open a PR, and merge to `main`.
+
+### Git / deploy workflow
+
+Work happens on feature branches; `main` is the production/deploy branch for the Supabase
+integration (and future integrations). Branch → build → PR → merge to `main` → Supabase
+deploys the DB changes.
 
 ## Notes
 
