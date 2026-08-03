@@ -156,6 +156,16 @@ Set these as environment variables on the API host:
 > The `Users` table has RLS enabled (like all our tables) so password hashes are never
 > reachable through Supabase's public API.
 
+## Deployment
+
+The database is hosted on Supabase; the API and frontend deploy to **Render** via the
+`render.yaml` blueprint. See **[DEPLOY.md](DEPLOY.md)** for the step-by-step guide.
+
+- API: Docker web service (`server/InventoryApp.Api/Dockerfile`)
+- Frontend: static site built from `client/`
+- Production config via env vars: `ConnectionStrings__Default`, `Jwt__Key`,
+  `Seed__AdminEmail`, `Seed__AdminPassword`, `Cors__Origins` (API) and `VITE_API_BASE` (web).
+
 ## Notes
 
 - The recipe/component model reserves a `ChildRecipeId` field so **sub-assemblies**
