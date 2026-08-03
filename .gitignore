@@ -1,0 +1,26 @@
+# ---- .NET ----
+bin/
+obj/
+*.user
+# Local SQLite dev database
+*.db
+*.db-shm
+*.db-wal
+
+# ---- Node / React ----
+node_modules/
+client/dist/
+*.local
+
+# ---- Editors / OS ----
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- Env / secrets ----
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
