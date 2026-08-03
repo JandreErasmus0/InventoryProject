@@ -1,0 +1,34 @@
+name: Supabase keepalive
+
+# Supabase's free tier pauses a project after ~7 days of inactivity. This makes a
+# small request every few days so the project stays active. Runs on a schedule and
+# can also be triggered manually from the Actions tab.
+on:
+  schedule:
+    # Every 3 days at 06:00 UTC (well inside the ~7-day pause window).
+    - cron: "0 6 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Missing SUPABASE_URL or SUPABASE_ANON_KEY repository secrets." >&2
+            exit 1
+          fi
+          # A request to the REST endpoint counts as project activity.
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/")
+          echo "Supabase responded with HTTP $code"
+          # Any HTTP response means the project is awake and reachable.
+          if [ "$code" -ge 500 ] || [ "$code" -eq 000 ]; then
+            echo "Unexpected response ($code) — project may be down." >&2
+            exit 1
+          fi
