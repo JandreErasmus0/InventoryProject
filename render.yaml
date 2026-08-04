@@ -16,6 +16,10 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
+      # Don't watch appsettings for changes — constrained hosts hit the low
+      # inotify limit and the app crashes on startup. We don't need hot-reload.
+      - key: DOTNET_hostBuilder__reloadConfigOnChange
+        value: "false"
       - key: Jwt__Key           # signing key — Render generates a strong value
         generateValue: true
       - key: ConnectionStrings__Default   # Supabase session-pooler URI
